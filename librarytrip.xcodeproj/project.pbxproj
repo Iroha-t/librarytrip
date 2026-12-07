@@ -14,6 +14,7 @@
 /* Begin PBXFileReference section */
 		6A62CAA42FC75AA20049887F /* librarytrip.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = librarytrip.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		6AB24CBA2FD2CA3200A2809D /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		6AC1F1FA30C76CEF00C8B538 /* Secrets.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Secrets.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -52,6 +53,7 @@
 		6A62CA9B2FC75AA20049887F = {
 			isa = PBXGroup;
 			children = (
+				6AC1F1FA30C76CEF00C8B538 /* Secrets.xcconfig */,
 				6A62CAA62FC75AA20049887F /* librarytrip */,
 				6A62CAA52FC75AA20049887F /* Products */,
 				6AB24CBA2FD2CA3200A2809D /* PrivacyInfo.xcprivacy */,
@@ -274,6 +276,7 @@
 		};
 		6A62CAB02FC75AA40049887F /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 6AC1F1FA30C76CEF00C8B538 /* Secrets.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -283,7 +286,7 @@
 				DEVELOPMENT_TEAM = GACGBM4WRV;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				GOOGLE_BOOKS_API_KEY = "AIzaSyCua-tt4nA8J9RdUUvXz2DU8y7T3nBxIWA\n";
+				GOOGLE_BOOKS_API_KEY = "$(inherited)";
 				INFOPLIST_FILE = librarytrip/Info.plist;
 				INFOPLIST_KEY_NSCameraUsageDescription = "本のISBNバーコードを読み取って蔵書を確認するために使用します";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "図書館の周辺検索と現在地表示に使用します";
@@ -313,6 +316,7 @@
 		};
 		6A62CAB12FC75AA40049887F /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 6AC1F1FA30C76CEF00C8B538 /* Secrets.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -322,7 +326,7 @@
 				DEVELOPMENT_TEAM = GACGBM4WRV;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				GOOGLE_BOOKS_API_KEY = "AIzaSyCua-tt4nA8J9RdUUvXz2DU8y7T3nBxIWA\n";
+				GOOGLE_BOOKS_API_KEY = "$(inherited)";
 				INFOPLIST_FILE = librarytrip/Info.plist;
 				INFOPLIST_KEY_NSCameraUsageDescription = "本のISBNバーコードを読み取って蔵書を確認するために使用します";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "図書館の周辺検索と現在地表示に使用します";
