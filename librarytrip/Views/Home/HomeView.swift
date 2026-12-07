@@ -23,12 +23,12 @@ struct HomeView: View {
             ScrollView {
                 VStack(spacing: 0) {
                     topBar
-                    heroSection
                     HomeQuickActions(
                         onNearby: { showNearby = true },
                         onReturn: { showScanner = true }
                     )
                     .padding(.horizontal, 20)
+                    .padding(.top, 12)
                     .padding(.bottom, 16)
                     statCards
                     savedLibrariesSection
@@ -109,21 +109,6 @@ struct HomeView: View {
         .padding(.top, 56)
         .padding(.bottom, 6)
         .background(Color.toshoCream)
-    }
-
-    // MARK: - Hero Section
-
-    private var heroSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("今日は どの図書館へ?")
-                .font(.zenMincho(size: 34, weight: .black))
-                .foregroundColor(.toshoText)
-                .lineSpacing(6)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
-        .padding(.bottom, 26)
     }
 
     // MARK: - Stat Cards
