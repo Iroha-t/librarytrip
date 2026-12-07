@@ -4,10 +4,12 @@ import PhotosUI
 struct MyPageView: View {
     @EnvironmentObject var appState: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     @AppStorage("username") private var username = ""
 
     @State private var showMyTrip = false
     @State private var showBookRecords = false
+    @State private var showBlockedAuthors = false
     @State private var showEditNickname = false
     @State private var nicknameInput = ""
     @State private var selectedPhotoItem: PhotosPickerItem?
@@ -46,6 +48,9 @@ struct MyPageView: View {
         .sheet(isPresented: $showMyTrip) {
             MyTripView()
                 .environmentObject(appState)
+        }
+        .sheet(isPresented: $showBlockedAuthors) {
+            BlockedAuthorsView()
         }
         .sheet(isPresented: $showBookRecords) {
             BookRecordsView()
@@ -176,6 +181,24 @@ struct MyPageView: View {
                 description: "読んでいる本・読んだ本を管理する"
             ) {
                 showBookRecords = true
+            }
+            Divider().padding(.leading, 60)
+            menuRow(
+                icon: "hand.raised.fill",
+                label: "ブロックした投稿者",
+                description: "ブロックの確認と解除"
+            ) {
+                showBlockedAuthors = true
+            }
+            Divider().padding(.leading, 60)
+            menuRow(
+                icon: "envelope.fill",
+                label: "お問い合わせ",
+                description: AppContact.email
+            ) {
+                if let url = AppContact.mailURL {
+                    openURL(url)
+                }
             }
         }
         .background(Color.toshoCard)

@@ -12,6 +12,10 @@ struct VisitReviewSheet: View {
     @State private var visitedDate = Date()
     @State private var isSaving = false
     @State private var isLoading = true
+    @State private var showRules = false
+    @State private var shouldSaveAfterRules = false
+    @State private var showProhibitedAlert = false
+    @AppStorage("agreed_review_rules") private var hasAgreedToRules = false
 
     private var isAlreadyVisited: Bool {
         appState.visitedLibraryIds.contains(library.id)
@@ -51,7 +55,13 @@ struct VisitReviewSheet: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
-                        Task { await save() }
+                        if isPublic && ProhibitedWords.isContained(in: comment) {
+                            showProhibitedAlert = true
+                        } else if isPublic && !hasAgreedToRules {
+                            showRules = true
+                        } else {
+                            Task { await save() }
+                        }
                     } label: {
                         if isSaving {
                             ProgressView()
@@ -71,6 +81,21 @@ struct VisitReviewSheet: View {
             }
         }
         .task { await loadExisting() }
+        .alert("公開できない言葉が含まれています", isPresented: $showProhibitedAlert) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("コメントを書き直すか、「非公開」にして保存してください")
+        }
+        .sheet(isPresented: $showRules, onDismiss: {
+            guard shouldSaveAfterRules else { return }
+            shouldSaveAfterRules = false
+            Task { await save() }
+        }) {
+            ReviewRulesSheet {
+                hasAgreedToRules = true
+                shouldSaveAfterRules = true
+            }
+        }
     }
 
     // MARK: - Sections

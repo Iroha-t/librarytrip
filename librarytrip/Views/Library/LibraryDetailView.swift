@@ -9,8 +9,7 @@ struct LibraryDetailView: View {
 
     @State private var showVisitReviewSheet = false
     @State private var showBookCheck = false
-    @State private var publicReviews: [ReviewRow] = []
-    @State private var isLoadingReviews = false
+    @State private var reviewsViewModel = PublicReviewsViewModel()
     @State private var appleMapItem: MKMapItem?
     @State private var showAppleMapDetail = false
 
@@ -371,33 +370,49 @@ struct LibraryDetailView: View {
             }
             .padding(.horizontal, 16)
 
-            if isLoadingReviews {
+            if reviewsViewModel.isLoading {
                 ProgressView()
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 20)
-            } else if publicReviews.isEmpty {
+            } else if reviewsViewModel.reviews.isEmpty {
                 Text("まだ公開レビューがありません")
                     .font(.subheadline)
                     .foregroundColor(.toshoSubtext)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 20)
             } else {
-                ForEach(publicReviews) { review in
-                    PublicReviewCard(review: review)
-                        .padding(.horizontal, 16)
+                ForEach(reviewsViewModel.reviews) { review in
+                    PublicReviewCard(
+                        review: review,
+                        isMine: review.deviceId == appState.deviceId,
+                        onReport: { reason in
+                            Task {
+                                await reviewsViewModel.report(review, reason: reason, reporterId: appState.deviceId)
+                            }
+                        },
+                        onBlock: { reviewsViewModel.block(review) }
+                    )
+                    .padding(.horizontal, 16)
                 }
             }
         }
         .padding(.bottom, 32)
+        .alert(
+            reviewsViewModel.noticeMessage ?? "",
+            isPresented: Binding(
+                get: { reviewsViewModel.noticeMessage != nil },
+                set: { if !$0 { reviewsViewModel.noticeMessage = nil } }
+            )
+        ) {
+            Button("OK", role: .cancel) {}
+        }
     }
 
     // MARK: - Helpers
 
     /// 公開レビュー一覧を取り直す。表示直後と、投稿シートを閉じた直後に呼ぶ。
     private func reloadReviews() async {
-        isLoadingReviews = true
-        publicReviews = await appState.loadPublicReviews(for: library)
-        isLoadingReviews = false
+        await reviewsViewModel.load(for: library, appState: appState)
     }
 
     private func infoRow(icon: String, label: String, value: String) -> some View {
@@ -434,62 +449,6 @@ struct LibraryDetailView: View {
         .padding(12)
         .background(available ? Color.toshoGreenLight : Color.gray.opacity(0.06))
         .clipShape(RoundedRectangle(cornerRadius: ToshoTheme.smallCornerRadius))
-    }
-}
-
-// MARK: - Public Review Card
-
-struct PublicReviewCard: View {
-    let review: ReviewRow
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
-                Circle()
-                    .fill(Color.toshoGreen.opacity(0.15))
-                    .frame(width: 36, height: 36)
-                    .overlay(
-                        Image(systemName: "person.fill")
-                            .font(.subheadline)
-                            .foregroundColor(.toshoGreen)
-                    )
-
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 2) {
-                        ForEach(0..<5, id: \.self) { i in
-                            Image(systemName: i < review.rating ? "star.fill" : "star")
-                                .font(.caption2)
-                                .foregroundColor(.toshoAmber)
-                        }
-                    }
-                    Text(review.visitedAt)
-                        .font(.caption)
-                        .foregroundColor(.toshoSubtext)
-                }
-                Spacer()
-            }
-
-            if !review.comment.isEmpty {
-                Text(review.comment)
-                    .font(.subheadline)
-                    .foregroundColor(.toshoText)
-                    .lineLimit(4)
-            }
-
-            if !review.tags.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        ForEach(review.tags.compactMap { LibraryTag(rawValue: $0) }, id: \.rawValue) { tag in
-                            TagChip(tag: tag)
-                        }
-                    }
-                }
-            }
-        }
-        .padding(14)
-        .background(Color.toshoCard)
-        .clipShape(RoundedRectangle(cornerRadius: ToshoTheme.cornerRadius))
-        .shadow(color: .black.opacity(ToshoTheme.shadowOpacity), radius: 6, y: 2)
     }
 }
 

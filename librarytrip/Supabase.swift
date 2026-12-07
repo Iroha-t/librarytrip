@@ -112,3 +112,16 @@ struct ReviewRow: Codable, Identifiable {
         case createdAt = "created_at"
     }
 }
+
+/// レビューの通報を送るときの行。
+struct ReviewReportInsert: Codable {
+    var reviewId: UUID
+    var reporterDeviceId: String
+    var reason: String
+
+    enum CodingKeys: String, CodingKey {
+        case reviewId = "review_id"
+        case reporterDeviceId = "reporter_device_id"
+        case reason
+    }
+}
