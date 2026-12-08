@@ -1,16 +1,18 @@
 import Foundation
 
-/// 図書館の公開レビュー一覧の読み込みと、通報・ブロックを管理する。
+/// 図書館の公開レビュー一覧と訪問者数の読み込み、通報・ブロックを管理する。
 @MainActor
 @Observable
 final class PublicReviewsViewModel {
     private(set) var reviews: [ReviewRow] = []
     private(set) var isLoading = false
+    private(set) var visitorCount: Int?
     var noticeMessage: String?
 
-    /// 公開レビューを取り直し、ブロックや通報した分をのぞいて表示する。
+    /// 訪問者数と公開レビューを取り直し、ブロックや通報した分をのぞいて表示する。
     func load(for library: Library, appState: AppState) async {
         isLoading = true
+        visitorCount = await appState.visitorCount(for: library)
         reviews = ReviewModeration.visible(await appState.loadPublicReviews(for: library))
         isLoading = false
     }

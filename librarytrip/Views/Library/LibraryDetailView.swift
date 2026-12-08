@@ -226,6 +226,12 @@ struct LibraryDetailView: View {
                         .foregroundColor(.white.opacity(0.8))
                 }
 
+                if let count = reviewsViewModel.visitorCount {
+                    Label("\(count)人が訪問しました", systemImage: "person.2.fill")
+                        .font(.subheadline)
+                        .foregroundColor(.white)
+                }
+
                 Button {
                     showVisitReviewSheet = true
                 } label: {
@@ -410,7 +416,7 @@ struct LibraryDetailView: View {
 
     // MARK: - Helpers
 
-    /// 公開レビュー一覧を取り直す。表示直後と、投稿シートを閉じた直後に呼ぶ。
+    /// 公開レビュー一覧と訪問者数を取り直す。表示直後と、投稿シートを閉じた直後に呼ぶ。
     private func reloadReviews() async {
         await reviewsViewModel.load(for: library, appState: appState)
     }

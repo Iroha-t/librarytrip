@@ -31,33 +31,36 @@ class AppState: ObservableObject {
     private var visitedRows: [VisitedLibraryRow] = []
     private var wishlistRows: [WishlistLibraryRow] = []
 
-    /// 端末識別子。Keychain に保存するのでアプリを削除・再インストールしても残る。
-    let deviceId: String
+    /// 匿名ログインしたユーザーのID。サーバーの device_id 列に入れる。ログイン前は空。
+    @Published private(set) var deviceId = ""
+    private var signInTask: Task<String, Error>?
 
     init() {
-        deviceId = Self.resolveDeviceId()
         let saved = UserDefaults.standard.stringArray(forKey: wishlistDefaultsKey) ?? []
         wishlistStableKeys = Set(saved)
         syncWishlistIds()
     }
 
-    /// 端末識別子を解決する。
-    /// 1. Keychain にあればそれを使う（再インストールでも残る）
-    /// 2. 旧バージョンが UserDefaults に保存していた値があれば Keychain へ移行
-    /// 3. どちらも無ければ新規生成して Keychain に保存
-    private static func resolveDeviceId() -> String {
-        let key = "librarytrip_device_id"
-        if let id = KeychainHelper.string(for: key) {
+    /// ログイン中のユーザーIDを返す。まだなら匿名ログインする。失敗したら空文字（サーバー側で断られる）。
+    private func currentUserId() async -> String {
+        // 起動直後に何か所から呼ばれても、ログインは1回だけにする
+        let task = signInTask ?? Task {
+            if let user = supabase.auth.currentUser {
+                return user.id.uuidString.lowercased()
+            }
+            let session = try await supabase.auth.signInAnonymously()
+            return session.user.id.uuidString.lowercased()
+        }
+        signInTask = task
+        do {
+            let id = try await task.value
+            if deviceId != id { deviceId = id }
             return id
+        } catch {
+            signInTask = nil
+            print("[AppState] ❌ signIn: \(error)")
+            return ""
         }
-        if let legacy = UserDefaults.standard.string(forKey: key) {
-            KeychainHelper.set(legacy, for: key)
-            return legacy
-        }
-        let id = UUID().uuidString
-        KeychainHelper.set(id, for: key)
-        UserDefaults.standard.set(id, forKey: key)
-        return id
     }
 
     private func stableKey(for library: Library) -> String {
@@ -178,7 +181,7 @@ class AppState: ObservableObject {
                     try await supabase
                         .from("visited_libraries")
                         .delete()
-                        .eq("device_id", value: deviceId)
+                        .eq("device_id", value: await currentUserId())
                         .eq("stable_key", value: key)
                         .execute()
                 } catch {
@@ -200,6 +203,8 @@ class AppState: ObservableObject {
             visitedRows.append(row)
             Task {
                 do {
+                    var row = row
+                    row.deviceId = await currentUserId()
                     try await supabase
                         .from("visited_libraries")
                         .upsert(row, onConflict: "device_id,stable_key")
@@ -222,7 +227,7 @@ class AppState: ObservableObject {
                     try await supabase
                         .from("wishlist_libraries")
                         .delete()
-                        .eq("device_id", value: deviceId)
+                        .eq("device_id", value: await currentUserId())
                         .eq("stable_key", value: key)
                         .execute()
                 } catch {
@@ -247,6 +252,8 @@ class AppState: ObservableObject {
             wishlistRows.append(row)
             Task {
                 do {
+                    var row = row
+                    row.deviceId = await currentUserId()
                     try await supabase
                         .from("wishlist_libraries")
                         .upsert(row, onConflict: "device_id,stable_key")
@@ -267,7 +274,7 @@ class AppState: ObservableObject {
             let rows: [VisitedLibraryRow] = try await supabase
                 .from("visited_libraries")
                 .select()
-                .eq("device_id", value: deviceId)
+                .eq("device_id", value: await currentUserId())
                 .execute()
                 .value
             visitedRows = rows
@@ -281,7 +288,7 @@ class AppState: ObservableObject {
             let reviews: [ReviewRow] = try await supabase
                 .from("reviews")
                 .select()
-                .eq("device_id", value: deviceId)
+                .eq("device_id", value: await currentUserId())
                 .execute()
                 .value
             myReviews = Dictionary(uniqueKeysWithValues: reviews.map { ($0.stableKey, $0) })
@@ -298,7 +305,7 @@ class AppState: ObservableObject {
             let rows: [WishlistLibraryRow] = try await supabase
                 .from("wishlist_libraries")
                 .select()
-                .eq("device_id", value: deviceId)
+                .eq("device_id", value: await currentUserId())
                 .execute()
                 .value
             wishlistRows = rows
@@ -334,6 +341,8 @@ class AppState: ObservableObject {
             wishlistRows.append(row)
             Task {
                 do {
+                    var row = row
+                    row.deviceId = await currentUserId()
                     try await supabase
                         .from("wishlist_libraries")
                         .upsert(row, onConflict: "device_id,stable_key")
@@ -385,22 +394,23 @@ class AppState: ObservableObject {
             )
             visitedRows.removeAll { $0.stableKey == key }
             visitedRows.append(row)
-            Task {
-                do {
-                    try await supabase
-                        .from("visited_libraries")
-                        .upsert(row, onConflict: "device_id,stable_key")
-                        .execute()
-                } catch {
-                    print("[AppState] ❌ saveReview visited upsert: \(error)")
-                }
+            do {
+                var row = row
+                row.deviceId = await currentUserId()
+                try await supabase
+                    .from("visited_libraries")
+                    .upsert(row, onConflict: "device_id,stable_key")
+                    .execute()
+            } catch {
+                print("[AppState] ❌ saveReview visited upsert: \(error)")
             }
         }
 
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd"
+        let userId = await currentUserId()
         let insert = ReviewInsert(
-            deviceId: deviceId,
+            deviceId: userId,
             stableKey: key,
             libraryName: library.name,
             prefecture: library.prefecture,
@@ -421,7 +431,7 @@ class AppState: ObservableObject {
             let rows: [ReviewRow] = try await supabase
                 .from("reviews")
                 .select()
-                .eq("device_id", value: deviceId)
+                .eq("device_id", value: await currentUserId())
                 .eq("stable_key", value: key)
                 .limit(1)
                 .execute()
@@ -435,6 +445,7 @@ class AppState: ObservableObject {
 
     func loadPublicReviews(for library: Library) async -> [ReviewRow] {
         let key = stableKey(for: library)
+        _ = await currentUserId()
         do {
             return try await supabase
                 .from("reviews")
@@ -450,6 +461,20 @@ class AppState: ObservableObject {
         }
     }
 
+    /// この図書館に訪問を記録した人数。サーバーからは人数だけが返る。取れなければ nil。
+    func visitorCount(for library: Library) async -> Int? {
+        _ = await currentUserId()
+        do {
+            return try await supabase
+                .rpc("library_visitor_count", params: ["p_stable_key": stableKey(for: library)])
+                .execute()
+                .value
+        } catch {
+            print("[AppState] ❌ visitorCount: \(error)")
+            return nil
+        }
+    }
+
     func loadMyReview(for library: Library) async -> ReviewRow? {
         let key = stableKey(for: library)
         if let cached = myReviews[key] { return cached }
@@ -457,7 +482,7 @@ class AppState: ObservableObject {
             let rows: [ReviewRow] = try await supabase
                 .from("reviews")
                 .select()
-                .eq("device_id", value: deviceId)
+                .eq("device_id", value: await currentUserId())
                 .eq("stable_key", value: key)
                 .limit(1)
                 .execute()
@@ -480,13 +505,13 @@ class AppState: ObservableObject {
             try await supabase
                 .from("visited_libraries")
                 .delete()
-                .eq("device_id", value: deviceId)
+                .eq("device_id", value: await currentUserId())
                 .eq("stable_key", value: key)
                 .execute()
             try await supabase
                 .from("reviews")
                 .delete()
-                .eq("device_id", value: deviceId)
+                .eq("device_id", value: await currentUserId())
                 .eq("stable_key", value: key)
                 .execute()
             print("[AppState] ✅ deleteVisit: \(library.name)")
