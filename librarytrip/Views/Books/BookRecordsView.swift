@@ -58,8 +58,9 @@ struct BookRecordsView: View {
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 20)
-            .padding(.top, 56)
+            .padding(.top, 24)
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var overdueBanner: some View {

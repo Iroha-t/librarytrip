@@ -23,7 +23,9 @@ struct LibraryDetailView: View {
                     if library.hasStudyRoom || library.hasPowerOutlets || library.hasWifi || library.hasCafe {
                         featuresSection
                     }
-                    tagsSection
+                    if library.category != nil || !library.tags.isEmpty {
+                        tagsSection
+                    }
                     if library.systemId != nil {
                         bookCheckBanner
                     }
@@ -212,16 +214,18 @@ struct LibraryDetailView: View {
                     .font(.zenMincho(size: 22, weight: .bold))
                     .foregroundColor(.white)
 
-                HStack(spacing: 4) {
-                    Image(systemName: "star.fill")
-                        .font(.subheadline)
-                        .foregroundColor(.toshoAmber)
-                    Text(String(format: "%.1f", library.rating))
-                        .font(.subheadline.bold())
-                        .foregroundColor(.white)
-                    Text("(\(library.reviewCount)件のレビュー)")
-                        .font(.caption)
-                        .foregroundColor(.white.opacity(0.8))
+                if let rating = reviewsViewModel.averageRating {
+                    HStack(spacing: 4) {
+                        Image(systemName: "star.fill")
+                            .font(.subheadline)
+                            .foregroundColor(.toshoAmber)
+                        Text(String(format: "%.1f", rating))
+                            .font(.subheadline.bold())
+                            .foregroundColor(.white)
+                        Text("(\(reviewsViewModel.reviews.count)件のレビュー)")
+                            .font(.caption)
+                            .foregroundColor(.white.opacity(0.8))
+                    }
                 }
 
                 if let count = reviewsViewModel.visitorCount {

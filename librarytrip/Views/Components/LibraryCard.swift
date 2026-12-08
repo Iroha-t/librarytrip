@@ -128,16 +128,18 @@ struct LibraryCard: View {
                         .font(.caption)
                         .foregroundColor(.toshoSubtext)
                 }
-                HStack(spacing: 4) {
-                    Image(systemName: "star.fill")
-                        .font(.caption2)
-                        .foregroundColor(.toshoAmber)
-                    Text(String(format: "%.1f", library.rating))
-                        .font(.caption.bold())
-                        .foregroundColor(.toshoText)
-                    Text("(\(library.reviewCount))")
-                        .font(.caption)
-                        .foregroundColor(.toshoSubtext)
+                if library.rating > 0 {
+                    HStack(spacing: 4) {
+                        Image(systemName: "star.fill")
+                            .font(.caption2)
+                            .foregroundColor(.toshoAmber)
+                        Text(String(format: "%.1f", library.rating))
+                            .font(.caption.bold())
+                            .foregroundColor(.toshoText)
+                        Text("(\(library.reviewCount))")
+                            .font(.caption)
+                            .foregroundColor(.toshoSubtext)
+                    }
                 }
             }
             Spacer()

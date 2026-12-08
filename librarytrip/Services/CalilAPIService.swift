@@ -416,10 +416,11 @@ extension CalilAPIService {
 
     /// バーコードスキャンで得た ISBN から書誌情報を取得する
     func searchBooks(isbn: String) async throws -> [BookSearchResult] {
-        try await searchBooks(query: "isbn:\(isbn)")
+        try await searchBooks(query: "isbn:\(isbn)", knownISBN: isbn)
     }
 
-    private func searchBooks(query: String) async throws -> [BookSearchResult] {
+    /// Google Books を検索する。ISBN で調べるときは、返事に ISBN が無くても調べた ISBN を使う。
+    private func searchBooks(query: String, knownISBN: String? = nil) async throws -> [BookSearchResult] {
         var queryItems: [URLQueryItem] = [
             URLQueryItem(name: "q",          value: query),
             URLQueryItem(name: "maxResults", value: "20"),
@@ -447,7 +448,7 @@ extension CalilAPIService {
             let ids    = info["industryIdentifiers"] as? [[String: Any]] ?? []
             let isbn13 = ids.first { $0["type"] as? String == "ISBN_13" }?["identifier"] as? String
             let isbn10 = ids.first { $0["type"] as? String == "ISBN_10" }?["identifier"] as? String
-            guard let isbn = isbn13 ?? isbn10 else { return nil }
+            guard let isbn = knownISBN ?? isbn13 ?? isbn10 else { return nil }
 
             let authors    = info["authors"] as? [String] ?? []
             let imageLinks = info["imageLinks"] as? [String: String]

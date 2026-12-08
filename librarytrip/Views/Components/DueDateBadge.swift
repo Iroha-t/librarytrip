@@ -13,7 +13,7 @@ struct DueDateBadge: View {
 
     private var color: Color {
         if book.isOverdue { return .red }
-        return (book.daysUntilDue ?? 0) <= 3 ? .orange : .toshoGreen
+        return (book.daysUntilDue ?? 0) <= 3 ? .orange : .green
     }
 
     var body: some View {

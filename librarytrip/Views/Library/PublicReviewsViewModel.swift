@@ -9,6 +9,12 @@ final class PublicReviewsViewModel {
     private(set) var visitorCount: Int?
     var noticeMessage: String?
 
+    /// 表示しているレビューの星の平均。レビューが無ければ nil。
+    var averageRating: Double? {
+        guard !reviews.isEmpty else { return nil }
+        return Double(reviews.map(\.rating).reduce(0, +)) / Double(reviews.count)
+    }
+
     /// 訪問者数と公開レビューを取り直し、ブロックや通報した分をのぞいて表示する。
     func load(for library: Library, appState: AppState) async {
         isLoading = true
