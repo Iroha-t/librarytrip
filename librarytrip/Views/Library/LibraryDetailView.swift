@@ -12,6 +12,7 @@ struct LibraryDetailView: View {
     @State private var reviewsViewModel = PublicReviewsViewModel()
     @State private var appleMapItem: MKMapItem?
     @State private var showAppleMapDetail = false
+    @State private var hasSearchedMapItem = false
 
     var body: some View {
         NavigationStack {
@@ -78,9 +79,8 @@ struct LibraryDetailView: View {
                 MapItemDetailSheet(mapItem: appleMapItem)
             }
         }
+        .task { await reloadReviews() }
         .task {
-            await reloadReviews()
-
             let request = MKLocalSearch.Request()
             request.naturalLanguageQuery = library.name
             request.region = MKCoordinateRegion(
@@ -89,8 +89,11 @@ struct LibraryDetailView: View {
             )
             request.resultTypes = .pointOfInterest
             if let response = try? await MKLocalSearch(request: request).start() {
-                appleMapItem = response.mapItems.first
+                // 別の施設の情報を出さないように、図書館の近くで見つかったものだけ使う
+                let here = CLLocation(latitude: library.coordinate.latitude, longitude: library.coordinate.longitude)
+                appleMapItem = response.mapItems.first { $0.location.distance(from: here) < 300 }
             }
+            hasSearchedMapItem = true
         }
     }
 
@@ -130,15 +133,10 @@ struct LibraryDetailView: View {
 
     private var websiteButton: some View {
         let officialURL: URL? = library.urlPC.flatMap { URL(string: $0) }
-        let fallbackURL: URL? = {
-            let q = library.name.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-            return URL(string: "https://www.google.com/search?q=\(q)+図書館")
-        }()
-        let targetURL = officialURL ?? fallbackURL
         let isOfficial = officialURL != nil
 
         return Button {
-            if let url = targetURL { openURL(url) }
+            if let url = websiteURL { openURL(url) }
         } label: {
             HStack(spacing: 14) {
                 Image(systemName: "globe")
@@ -255,9 +253,28 @@ struct LibraryDetailView: View {
 
     private var infoSection: some View {
         VStack(spacing: 0) {
-            infoRow(icon: "clock", label: "開館時間", value: library.openingHours)
-            Divider().padding(.leading, 52)
-            infoRow(icon: "calendar.badge.minus", label: "休館日", value: library.closedDays)
+            if library.openingHours == "要確認" {
+                OpeningHoursButton(
+                    icon: "clock",
+                    title: "開館時間を見る",
+                    subtitle: openingHoursSubtitle,
+                    isLoading: !hasSearchedMapItem,
+                    action: showOpeningHours
+                )
+                Divider().padding(.leading, 52)
+                OpeningHoursButton(
+                    icon: "calendar.badge.minus",
+                    title: "休館日を見る",
+                    subtitle: websiteSubtitle,
+                    isLoading: false
+                ) {
+                    if let url = websiteURL { openURL(url) }
+                }
+            } else {
+                infoRow(icon: "clock", label: "開館時間", value: library.openingHours)
+                Divider().padding(.leading, 52)
+                infoRow(icon: "calendar.badge.minus", label: "休館日", value: library.closedDays)
+            }
             Divider().padding(.leading, 52)
             infoRow(icon: "mappin.and.ellipse", label: "住所", value: library.address)
         }
@@ -265,6 +282,33 @@ struct LibraryDetailView: View {
         .clipShape(RoundedRectangle(cornerRadius: ToshoTheme.cornerRadius))
         .shadow(color: .black.opacity(ToshoTheme.shadowOpacity), radius: ToshoTheme.shadowRadius, y: 2)
         .padding(16)
+    }
+
+    /// 開館時間ボタンを押すと何が開くかの説明。
+    private var openingHoursSubtitle: String {
+        if !hasSearchedMapItem { return "調べています..." }
+        return appleMapItem != nil ? "Apple マップの情報を開きます" : websiteSubtitle
+    }
+
+    /// 公式サイトの登録があるかで変わる説明。
+    private var websiteSubtitle: String {
+        library.urlPC.flatMap({ URL(string: $0) }) == nil ? "Google で検索します" : "公式サイトを開きます"
+    }
+
+    /// Apple マップに図書館があればその情報を、なければ公式サイト（または検索）を開く。
+    private func showOpeningHours() {
+        if appleMapItem != nil {
+            showAppleMapDetail = true
+        } else if let url = websiteURL {
+            openURL(url)
+        }
+    }
+
+    /// 公式サイトのURL。登録がなければ Google 検索のURL。
+    private var websiteURL: URL? {
+        if let official = library.urlPC.flatMap({ URL(string: $0) }) { return official }
+        let query = library.name.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+        return URL(string: "https://www.google.com/search?q=\(query)+図書館")
     }
 
     private var featuresSection: some View {
