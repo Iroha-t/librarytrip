@@ -52,6 +52,11 @@ struct HomeView: View {
         .sheet(isPresented: $showMyPage, onDismiss: {
             // マイページで変更したアイコン写真をホームにも反映
             avatarImage = AvatarStore.load()
+            // アカウントを削除したときは、ニックネームを消して最初の画面に戻す
+            if appState.didDeleteAccount {
+                appState.didDeleteAccount = false
+                UserDefaults.standard.removeObject(forKey: "username")
+            }
         }) {
             MyPageView()
                 .environmentObject(appState)

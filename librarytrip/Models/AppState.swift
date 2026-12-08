@@ -1,7 +1,6 @@
 import Foundation
 import CoreLocation
 import Combine
-import CryptoKit
 import Supabase
 
 @MainActor
@@ -25,6 +24,8 @@ class AppState: ObservableObject {
     @Published var apiError: String?
     @Published var lastSearchResults: [Library] = []
     @Published var isPresentingDetailSheet = false
+    /// アカウントを削除した直後は true。画面を閉じたあとに最初の画面へ戻すために使う。
+    @Published var didDeleteAccount = false
 
     private var isFetchingAll = false
 
@@ -71,18 +72,27 @@ class AppState: ObservableObject {
         }
     }
 
-    private func stableKey(for library: Library) -> String {
-        library.libId ?? "\(library.name)_\(library.prefecture)_\(library.city)"
+    /// アカウントと、サーバーと iPhone の中の自分の情報をすべて削除する。サーバー側で失敗したら何も消さない。
+    func deleteAccount() async throws {
+        _ = await currentUserId()
+        try await supabase.rpc("delete_my_account").execute()
+        try? await supabase.auth.signOut(scope: .local)
+        signInTask = nil
+        deviceId = ""
+        visitedRows = []
+        wishlistRows = []
+        visitedStableKeys = []
+        wishlistStableKeys = []
+        visitedLibraryIds = []
+        wishlistLibraryIds = []
+        myReviews = [:]
+        books = []
+        LocalUserData.remove()
+        didDeleteAccount = true
     }
 
-    /// stableKey から決定的な UUID を作る（再計算しても同じ値になる）。
-    /// 保存済みデータから復元した図書館に安定した id を与えるために使う。
-    private func stableUUID(from key: String) -> UUID {
-        let digest = Insecure.MD5.hash(data: Data(key.utf8))
-        let hex = digest.map { String(format: "%02x", $0) }.joined()
-        let uuidString =
-            "\(hex.prefix(8))-\(hex.dropFirst(8).prefix(4))-\(hex.dropFirst(12).prefix(4))-\(hex.dropFirst(16).prefix(4))-\(hex.dropFirst(20).prefix(12))"
-        return UUID(uuidString: uuidString.uppercased()) ?? UUID()
+    private func stableKey(for library: Library) -> String {
+        library.libId ?? "\(library.name)_\(library.prefecture)_\(library.city)"
     }
 
     /// 保存済み行から表示用の図書館スタブを作る。
@@ -98,7 +108,7 @@ class AppState: ObservableObject {
             return key == "\(name)_\(pref)_\(city)" ? nil : key
         }()
         return Library(
-            id: stableUUID(from: key),
+            id: .stable(from: key),
             name: name, prefecture: pref, city: city, address: address,
             latitude: latitude, longitude: longitude,
             openingHours: "要確認", closedDays: "要確認", collectionCount: 0,

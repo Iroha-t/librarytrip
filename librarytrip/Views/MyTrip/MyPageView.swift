@@ -32,6 +32,9 @@ struct MyPageView: View {
                     menuSection
                         .padding(.horizontal, 20)
 
+                    DeleteAccountButton { dismiss() }
+                        .padding(.horizontal, 20)
+
                     Spacer().frame(height: 40)
                 }
             }

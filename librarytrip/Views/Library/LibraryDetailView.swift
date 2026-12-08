@@ -53,13 +53,9 @@ struct LibraryDetailView: View {
                             appState.toggleWishlist(library)
                         } label: {
                             Image(systemName: appState.wishlistLibraryIds.contains(library.id) ? "bookmark.fill" : "bookmark")
-                                .foregroundColor(.white)
+                                .foregroundColor(.toshoRed)
                         }
-                        Button {
-                        } label: {
-                            Image(systemName: "square.and.arrow.up")
-                                .foregroundColor(.white)
-                        }
+                        LibraryShareButton(library: library)
                     }
                 }
             }

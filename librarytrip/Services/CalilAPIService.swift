@@ -33,6 +33,7 @@ struct CalilLibraryDTO: Sendable {
     func toLibrary() -> Library {
         let coord = coordinate
         return Library(
+            id: .stable(from: libid),
             name: formal,
             prefecture: pref,
             city: city,
@@ -205,7 +206,7 @@ actor CalilAPIService {
             print("[CalilAPI] 💾 キャッシュヒット geocodeKey=\(geocodeKey) (\(cached.count)件)")
             return cached
         }
-        print("[CalilAPI] 🌐 geocode検索 key=\(geocodeKey) appkey=\(Self.appKey.prefix(8))...")
+        print("[CalilAPI] 🌐 geocode検索 key=\(geocodeKey)")
 
         var components = URLComponents(string: "\(baseURL)/library")!
         components.queryItems = [
@@ -233,7 +234,7 @@ actor CalilAPIService {
             print("[CalilAPI] 💾 キャッシュヒット cacheKey=\(cacheKey) (\(cached.count)件)")
             return cached
         }
-        print("[CalilAPI] 🌐 pref/city検索 pref=\(pref) city=\(city ?? "nil") appkey=\(Self.appKey.prefix(8))...")
+        print("[CalilAPI] 🌐 pref/city検索 pref=\(pref) city=\(city ?? "nil")")
 
         var items: [URLQueryItem] = [
             URLQueryItem(name: "appkey", value: Self.appKey),
@@ -294,14 +295,23 @@ actor CalilAPIService {
 
     // MARK: Private
 
+    /// 通信する。失敗しても、APIキー入りのURLがエラーに残らないようにする。
+    private nonisolated func load(_ url: URL) async throws -> (Data, URLResponse) {
+        do {
+            return try await URLSession.shared.data(from: url)
+        } catch let error as URLError {
+            throw URLError(error.code, userInfo: [NSLocalizedDescriptionKey: error.localizedDescription])
+        }
+    }
+
     /// /library エンドポイント専用パーサー（JSONSerialization を使用）
     ///
     /// 本番 API キーでは Calil API がデフォルトで JSONP 形式
     ///   `callback([{...}])`
     /// を返すため、JSON パース前に JSONP ラッパーを除去する。
     private nonisolated func fetchLibraryArray(from url: URL) async throws -> [CalilLibraryDTO] {
-        print("[CalilAPI] GET \(url)")
-        let (data, resp) = try await URLSession.shared.data(from: url)
+        print("[CalilAPI] GET \(url.path)")
+        let (data, resp) = try await load(url)
 
         guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             let code = (resp as? HTTPURLResponse)?.statusCode ?? -1
@@ -364,8 +374,8 @@ actor CalilAPIService {
     }
 
     private nonisolated func fetchDecodable<T: Decodable>(_ type: T.Type, from url: URL) async throws -> T {
-        print("[CalilAPI] GET \(url)")
-        let (data, resp) = try await URLSession.shared.data(from: url)
+        print("[CalilAPI] GET \(url.path)")
+        let (data, resp) = try await load(url)
         guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             let code = (resp as? HTTPURLResponse)?.statusCode ?? -1
             print("[CalilAPI] ❌ HTTP \(code)")
@@ -433,7 +443,7 @@ extension CalilAPIService {
         components.queryItems = queryItems
         guard let url = components.url else { return [] }
 
-        let (data, resp) = try await URLSession.shared.data(from: url)
+        let (data, resp) = try await load(url)
         guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             throw CalilAPIError.badStatus((resp as? HTTPURLResponse)?.statusCode ?? -1)
         }
