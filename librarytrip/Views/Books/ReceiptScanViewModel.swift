@@ -22,6 +22,7 @@ final class ReceiptScanViewModel {
     var phase: Phase = .camera
     var items: [Item] = []
     var dueDate = Date()
+    var borrowedPlace = ""
     private(set) var foundDueDate = false
 
     /// 登録する対象（チェックがあって、タイトルが空でないもの）。
@@ -56,8 +57,16 @@ final class ReceiptScanViewModel {
 
     /// 選んだタイトルを「借り中」の本にする。
     func makeBooks() -> [Book] {
-        selectedTitles.map {
-            Book(title: $0, author: "", borrowDate: Date(), returnDueDate: dueDate, status: .borrowed)
+        let place = borrowedPlace.trimmingCharacters(in: .whitespaces)
+        return selectedTitles.map {
+            Book(
+                title: $0,
+                author: "",
+                borrowedPlace: place.isEmpty ? nil : place,
+                borrowDate: Date(),
+                returnDueDate: dueDate,
+                status: .borrowed
+            )
         }
     }
 }

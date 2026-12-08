@@ -224,9 +224,13 @@ struct BookCard: View {
 
                 GenreChip(genre: book.genre)
 
-                if let dueDate = book.returnDueDate, book.returnedDate == nil {
-                    dueDateBadge(dueDate: dueDate, isOverdue: book.isOverdue)
+                if let place = book.borrowedPlace {
+                    Label(place, systemImage: "building.columns")
+                        .font(.caption)
+                        .foregroundColor(.toshoSubtext)
                 }
+
+                DueDateBadge(book: book)
 
                 if !book.memo.isEmpty {
                     Text(book.memo)
@@ -298,30 +302,6 @@ struct BookCard: View {
             }
         }
     }
-
-    private func dueDateBadge(dueDate: Date, isOverdue: Bool) -> some View {
-        let daysLeft = book.daysUntilDue ?? 0
-        let text: String
-        if isOverdue {
-            text = "返却期限超過"
-        } else if daysLeft == 0 {
-            text = "今日が返却期限"
-        } else {
-            text = "返却まで\(daysLeft)日"
-        }
-
-        return HStack(spacing: 4) {
-            Image(systemName: isOverdue ? "exclamationmark.triangle.fill" : "clock")
-                .font(.caption2)
-            Text(text)
-                .font(.caption)
-        }
-        .foregroundColor(isOverdue ? .red : daysLeft <= 3 ? .orange : .toshoGreen)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 3)
-        .background((isOverdue ? Color.red : daysLeft <= 3 ? Color.orange : Color.toshoGreen).opacity(0.12))
-        .clipShape(Capsule())
-    }
 }
 
 struct GenreChip: View {
@@ -347,6 +327,7 @@ struct AddBookView: View {
     @State private var status: BookStatus = .borrowed
     @State private var returnDueDate = Date().addingTimeInterval(60 * 60 * 24 * 14)
     @State private var hasReturnDate = true
+    @State private var borrowedPlace = ""
 
     var body: some View {
         NavigationStack {
@@ -371,6 +352,7 @@ struct AddBookView: View {
                         DatePicker("返却期限", selection: $returnDueDate, displayedComponents: .date)
                     }
                 }
+                BorrowedPlaceSection(place: $borrowedPlace, candidates: appState.borrowedPlaceCandidates)
             }
             .navigationTitle("本を登録")
             .navigationBarTitleDisplayMode(.inline)
@@ -380,10 +362,12 @@ struct AddBookView: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("追加") {
+                        let place = borrowedPlace.trimmingCharacters(in: .whitespaces)
                         let book = Book(
                             title: title.isEmpty ? "タイトル未入力" : title,
                             author: author.isEmpty ? "著者未入力" : author,
                             genre: genre,
+                            borrowedPlace: place.isEmpty ? nil : place,
                             returnDueDate: hasReturnDate ? returnDueDate : nil,
                             status: status
                         )

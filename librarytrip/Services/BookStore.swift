@@ -12,6 +12,7 @@ final class BookRecord {
     var coverImageURL: String?
     var genre: String
     var borrowedFrom: UUID?
+    var borrowedPlace: String?
     var borrowDate: Date?
     var returnDueDate: Date?
     var returnedDate: Date?
@@ -29,6 +30,7 @@ final class BookRecord {
         coverImageURL = book.coverImageURL
         genre = book.genre.rawValue
         borrowedFrom = book.borrowedFrom
+        borrowedPlace = book.borrowedPlace
         borrowDate = book.borrowDate
         returnDueDate = book.returnDueDate
         returnedDate = book.returnedDate
@@ -48,6 +50,7 @@ final class BookRecord {
             coverImageURL: coverImageURL,
             genre: BookGenre(rawValue: genre) ?? .other,
             borrowedFrom: borrowedFrom,
+            borrowedPlace: borrowedPlace,
             borrowDate: borrowDate,
             returnDueDate: returnDueDate,
             returnedDate: returnedDate,

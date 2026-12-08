@@ -81,6 +81,8 @@ struct ReceiptScanSheet: View {
                 }
             }
 
+            BorrowedPlaceSection(place: $viewModel.borrowedPlace, candidates: appState.borrowedPlaceCandidates)
+
             Section {
                 Button("\(viewModel.selectedTitles.count)冊を登録する") {
                     appState.books.append(contentsOf: viewModel.makeBooks())

@@ -11,10 +11,11 @@ struct HomeView: View {
     @State private var showScanner = false
     @State private var pendingISBN: String?
     @State private var returnBook: ScannedBook?
+    @State private var showBookRecords = false
 
     /// どれか1つでも画面（シート）が開いているか。
     private var isAnySheetOpen: Bool {
-        selectedLibrary != nil || showMyTrip || showMyPage
+        selectedLibrary != nil || showMyTrip || showMyPage || showBookRecords
             || showNearby || showScanner || pendingISBN != nil || returnBook != nil
     }
 
@@ -31,6 +32,7 @@ struct HomeView: View {
                     .padding(.top, 12)
                     .padding(.bottom, 16)
                     statCards
+                    borrowedBooksSection
                     savedLibrariesSection
                     recentVisitsSection
                     Spacer().frame(height: 100)
@@ -63,6 +65,10 @@ struct HomeView: View {
         }
         .sheet(item: $returnBook) { book in
             ReturnBookSheet(isbn: book.isbn)
+                .environmentObject(appState)
+        }
+        .sheet(isPresented: $showBookRecords) {
+            BookRecordsView()
                 .environmentObject(appState)
         }
         .onChange(of: isAnySheetOpen) { _, new in appState.isPresentingDetailSheet = new }
@@ -142,6 +148,30 @@ struct HomeView: View {
         .background(Color.toshoCard)
         .clipShape(RoundedRectangle(cornerRadius: ToshoTheme.cornerRadius, style: .continuous))
         .shadow(color: .black.opacity(ToshoTheme.shadowOpacity), radius: ToshoTheme.shadowRadius, y: 3)
+    }
+
+    // MARK: - Borrowed Books
+
+    private var borrowedBooksSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            sectionHeader(title: "借りている本", actionLabel: "本の記録を見る") {
+                showBookRecords = true
+            }
+
+            if appState.borrowedBooks.isEmpty {
+                Text("借りている本はありません")
+                    .font(.system(size: 13))
+                    .foregroundColor(.toshoSubtext)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 20)
+            } else {
+                HomeBorrowedBooksList(books: Array(appState.borrowedBooksByDueDate.prefix(5))) {
+                    showBookRecords = true
+                }
+                .padding(.horizontal, 20)
+            }
+        }
+        .padding(.bottom, 24)
     }
 
     // MARK: - Saved Libraries Gallery

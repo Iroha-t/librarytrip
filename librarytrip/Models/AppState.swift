@@ -153,8 +153,23 @@ class AppState: ObservableObject {
         allLibraries.filter { wishlistLibraryIds.contains($0.id) }
     }
 
+    /// 借りた場所の候補。前に選んだ場所、保存・訪問した図書館の市区町村の順に並べる。
+    var borrowedPlaceCandidates: [String] {
+        let used = books.reversed().compactMap(\.borrowedPlace)
+        let cities = (wishlistLibraries + visitedLibraries).map(\.city)
+        var seen = Set<String>()
+        return (used + cities).filter { !$0.isEmpty && seen.insert($0).inserted }
+    }
+
     var borrowedBooks: [Book] {
         books.filter { $0.status == .borrowed || $0.status == .reading }
+    }
+
+    /// 借りている本を、返却期限が近い順に並べたもの（期限のない本は後ろ）。
+    var borrowedBooksByDueDate: [Book] {
+        borrowedBooks.sorted {
+            ($0.returnDueDate ?? .distantFuture) < ($1.returnDueDate ?? .distantFuture)
+        }
     }
 
     var overdueBooks: [Book] {

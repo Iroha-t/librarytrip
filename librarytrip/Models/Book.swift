@@ -8,6 +8,7 @@ struct Book: Identifiable {
     var coverImageURL: String?
     var genre: BookGenre
     var borrowedFrom: UUID?
+    var borrowedPlace: String?
     var borrowDate: Date?
     var returnDueDate: Date?
     var returnedDate: Date?
@@ -24,6 +25,7 @@ struct Book: Identifiable {
         coverImageURL: String? = nil,
         genre: BookGenre = .other,
         borrowedFrom: UUID? = nil,
+        borrowedPlace: String? = nil,
         borrowDate: Date? = nil,
         returnDueDate: Date? = nil,
         returnedDate: Date? = nil,
@@ -39,6 +41,7 @@ struct Book: Identifiable {
         self.coverImageURL = coverImageURL
         self.genre = genre
         self.borrowedFrom = borrowedFrom
+        self.borrowedPlace = borrowedPlace
         self.borrowDate = borrowDate
         self.returnDueDate = returnDueDate
         self.returnedDate = returnedDate
@@ -48,14 +51,21 @@ struct Book: Identifiable {
         self.isPersonal = isPersonal
     }
 
+    /// 返却期限の日を過ぎているか（期限の当日は含まない）。
     var isOverdue: Bool {
-        guard let due = returnDueDate, returnedDate == nil else { return false }
-        return Date() > due
+        guard let days = daysUntilDue else { return false }
+        return days < 0
     }
 
+    /// 今日から返却期限の日まで、時刻を気にせず日付だけで数えた日数。
     var daysUntilDue: Int? {
         guard let due = returnDueDate, returnedDate == nil else { return nil }
-        return Calendar.current.dateComponents([.day], from: Date(), to: due).day
+        let calendar = Calendar.current
+        return calendar.dateComponents(
+            [.day],
+            from: calendar.startOfDay(for: Date()),
+            to: calendar.startOfDay(for: due)
+        ).day
     }
 }
 
