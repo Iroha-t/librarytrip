@@ -9,7 +9,13 @@ class AppState: ObservableObject {
 
     // MARK: - State
     @Published var libraries: [Library] = AppState.curatedLibraries
-    @Published var books: [Book] = []
+    /// 本の記録。変わるたびにスマホ本体へ保存し、返却の通知も予約し直す。
+    @Published var books: [Book] = [] {
+        didSet {
+            BookStore.save(books)
+            ReturnReminder.update(for: books)
+        }
+    }
     @Published var visitedLibraryIds: Set<UUID> = []
     @Published var wishlistLibraryIds: Set<UUID> = []
     @Published var myReviews: [String: ReviewRow] = [:]
@@ -36,6 +42,8 @@ class AppState: ObservableObject {
     private var signInTask: Task<String, Error>?
 
     init() {
+        books = BookStore.load()
+        ReturnReminder.update(for: books)
         let saved = UserDefaults.standard.stringArray(forKey: wishlistDefaultsKey) ?? []
         wishlistStableKeys = Set(saved)
         syncWishlistIds()

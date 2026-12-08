@@ -288,7 +288,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				GOOGLE_BOOKS_API_KEY = "$(inherited)";
 				INFOPLIST_FILE = librarytrip/Info.plist;
-				INFOPLIST_KEY_NSCameraUsageDescription = "本のISBNバーコードを読み取って蔵書を確認するために使用します";
+				INFOPLIST_KEY_NSCameraUsageDescription = "本のバーコードや貸出レシートを読み取って、蔵書の確認や借りた本の登録をするために使用します";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "図書館の周辺検索と現在地表示に使用します";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -332,7 +332,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				GOOGLE_BOOKS_API_KEY = "$(inherited)";
 				INFOPLIST_FILE = librarytrip/Info.plist;
-				INFOPLIST_KEY_NSCameraUsageDescription = "本のISBNバーコードを読み取って蔵書を確認するために使用します";
+				INFOPLIST_KEY_NSCameraUsageDescription = "本のバーコードや貸出レシートを読み取って、蔵書の確認や借りた本の登録をするために使用します";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "図書館の周辺検索と現在地表示に使用します";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;

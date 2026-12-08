@@ -4,6 +4,7 @@ struct BookRecordsView: View {
     @EnvironmentObject var appState: AppState
     @State private var selectedSegment = 0
     @State private var showAddBook = false
+    @State private var showReceiptScan = false
 
     var body: some View {
         NavigationStack {
@@ -17,6 +18,10 @@ struct BookRecordsView: View {
         }
         .sheet(isPresented: $showAddBook) {
             AddBookView()
+                .environmentObject(appState)
+        }
+        .fullScreenCover(isPresented: $showReceiptScan) {
+            ReceiptScanSheet()
                 .environmentObject(appState)
         }
     }
@@ -103,6 +108,9 @@ struct BookRecordsView: View {
         ZStack(alignment: .bottomTrailing) {
             ScrollView {
                 VStack(spacing: 10) {
+                    if selectedSegment == 0 {
+                        receiptButton
+                    }
                     ForEach(currentBooks) { book in
                         BookCard(book: book)
                             .padding(.horizontal, 16)
@@ -131,6 +139,21 @@ struct BookRecordsView: View {
         }
     }
 
+    private var receiptButton: some View {
+        Button {
+            showReceiptScan = true
+        } label: {
+            Label("貸出レシートを読み取って登録", systemImage: "doc.text.viewfinder")
+                .font(.subheadline.bold())
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 13)
+                .background(Color.toshoBrown)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+        }
+        .padding(.horizontal, 16)
+    }
+
     private var currentBooks: [Book] {
         switch selectedSegment {
         case 0:
@@ -153,7 +176,8 @@ struct BookRecordsView: View {
             Text("本がありません")
                 .font(.headline)
                 .foregroundColor(.toshoText)
-            Text("右下の＋ボタンから本を登録できます")
+            Text("右下の＋ボタンから本を登録できます\n長押しすると、返却や削除ができます")
+                .multilineTextAlignment(.center)
                 .font(.subheadline)
                 .foregroundColor(.toshoSubtext)
         }
@@ -228,6 +252,29 @@ struct BookCard: View {
         .background(Color.toshoCard)
         .clipShape(RoundedRectangle(cornerRadius: ToshoTheme.cornerRadius))
         .shadow(color: .black.opacity(ToshoTheme.shadowOpacity), radius: 6, y: 2)
+        .contextMenu {
+            if book.status == .borrowed || book.status == .reading {
+                Button {
+                    markReturned()
+                } label: {
+                    Label("返却した", systemImage: "checkmark.circle")
+                }
+            }
+            Button(role: .destructive) {
+                appState.books.removeAll { $0.id == book.id }
+            } label: {
+                Label("削除", systemImage: "trash")
+            }
+        }
+    }
+
+    /// この本を「返却済み」にする。
+    private func markReturned() {
+        guard let index = appState.books.firstIndex(where: { $0.id == book.id }) else { return }
+        var updated = appState.books[index]
+        updated.status = .returned
+        updated.returnedDate = Date()
+        appState.books[index] = updated
     }
 
     private var bookCover: some View {
